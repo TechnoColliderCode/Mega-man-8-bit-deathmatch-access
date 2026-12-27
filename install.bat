@@ -12,7 +12,7 @@ if not exist "%GAME%\zandronum.exe" (
   exit /b 1
 )
 if not exist "%GAME%\postload" mkdir "%GAME%\postload"
-copy /Y "%HERE%dist\mm8bdm_access.pk3" "%GAME%\postload\mm8bdm_access.pk3" >/dev/null
+copy /Y "%HERE%dist\mm8bdm_access.pk3" "%GAME%\postload\mm8bdm_access.pk3" >nul
 echo Installed mm8bdm_access.pk3 into "%GAME%\postload".
 echo Start the game. The mod loads by itself.
 endlocal
