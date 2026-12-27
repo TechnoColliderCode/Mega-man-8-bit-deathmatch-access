@@ -1,0 +1,5 @@
+// MM8BDM Access key bindings
+addkeysection "MM8BDM Access" mmacc_keys
+alias mmacc_status "pukename mmacc_report"
+defaultbind F1 "mmacc_status"
+bind F1 "mmacc_status"

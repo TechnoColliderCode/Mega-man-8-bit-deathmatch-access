@@ -1,0 +1,7 @@
+// MM8BDM Access sound cues
+mmacc/ready   "sounds/mmacc_ready.wav"
+mmacc/hit     "sounds/mmacc_hit.wav"
+mmacc/low     "sounds/mmacc_low.wav"
+mmacc/death   "sounds/mmacc_death.wav"
+mmacc/respawn "sounds/mmacc_respawn.wav"
+mmacc/switch  "sounds/mmacc_switch.wav"

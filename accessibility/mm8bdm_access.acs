@@ -1,0 +1,124 @@
+// MM8BDM Access - accessibility helper for Mega Man 8-Bit Deathmatch
+// Speaks game state through the Zandronum log file (read by the NVDA reader)
+// and plays sound cues for events that need fast feedback.
+//
+// Log lines that the reader speaks start with:  MMACC
+//
+#library "MMACC"
+#include "zcommon.acs"
+
+#define ACC_VERSION "0.1"
+#define LOW_HEALTH 25
+
+// Speak a message: write it to the console log for the NVDA reader and show
+// it briefly on screen for sighted players.
+function void acc_say(str msg)
+{
+    Log(s:"MMACC ", s:msg);
+    HudMessage(s:"\cg[Access]\c- ", s:msg; HUDMSG_PLAIN, 99, CR_WHITE, 0.5, 0.85, 3.0);
+}
+
+// Main client-side monitor. Runs once per map.
+script "mmacc_monitor" OPEN CLIENTSIDE
+{
+    int ready = 0;
+    int dead = 0;
+    int lowWarned = 0;
+    int lastHealth = -1;
+    str lastWeapon = "";
+
+    Delay(70); // let the map and the player settle
+    while (true)
+    {
+        // Clientside scripts have no activator: point the script at the local player.
+        int pn = ConsolePlayerNumber();
+        if (pn >= 0 && PlayerInGame(pn) && !PlayerIsSpectator(pn))
+        {
+            SetActivatorToPlayer(pn);
+            int hp = GetActorProperty(0, APROP_Health);
+            if (hp > 0)
+            {
+                if (!ready)
+                {
+                    ready = 1;
+                    lastHealth = hp;
+                    lastWeapon = GetWeapon();
+                    acc_say("MM8BDM Access ready. Press F1 for status.");
+                    PlaySound(0, "mmacc/ready", 1.0);
+                }
+                else if (dead)
+                {
+                    dead = 0;
+                    lowWarned = 0;
+                    lastHealth = hp;
+                    acc_say(StrParam(s:"Respawned. Health ", i:hp, s:"."));
+                    PlaySound(0, "mmacc/respawn", 1.0);
+                }
+                else if (hp != lastHealth)
+                {
+                    int diff = hp - lastHealth;
+                    int adiff = diff < 0 ? -diff : diff;
+                    if (diff < 0)
+                        PlaySound(0, "mmacc/hit", 1.0);
+                    if (adiff >= 5 || hp <= LOW_HEALTH)
+                        acc_say(StrParam(s:"Health ", i:hp, s:"."));
+                    lastHealth = hp;
+                }
+
+                if (hp <= LOW_HEALTH && !lowWarned)
+                {
+                    lowWarned = 1;
+                    acc_say(StrParam(s:"Health low. ", i:hp, s:" left."));
+                    PlaySound(0, "mmacc/low", 1.0);
+                }
+                else if (hp > LOW_HEALTH + 10)
+                {
+                    lowWarned = 0;
+                }
+
+                if (ready)
+                {
+                    str w = GetWeapon();
+                    if (w != lastWeapon)
+                    {
+                        lastWeapon = w;
+                        PlaySound(0, "mmacc/switch", 1.0);
+                        acc_say(StrParam(s:"Weapon ", s:w, s:"."));
+                    }
+                }
+            }
+            else
+            {
+                if (!dead)
+                {
+                    dead = 1;
+                    ready = 1;
+                    lowWarned = 0;
+                    lastHealth = 0;
+                    acc_say("You died.");
+                    PlaySound(0, "mmacc/death", 1.0);
+                }
+            }
+        }
+        Delay(5);
+    }
+}
+
+// F1: read the current status out loud.
+script "mmacc_report" (void) NET CLIENTSIDE
+{
+    int pn = ConsolePlayerNumber();
+    if (pn < 0)
+        terminate;
+    SetActivatorToPlayer(pn);
+
+    int hp = GetActorProperty(0, APROP_Health);
+    if (hp <= 0)
+    {
+        acc_say("You are dead.");
+        terminate;
+    }
+
+    str w = GetWeapon();
+    acc_say(StrParam(s:"Health ", i:hp, s:". Weapon ", s:w, s:"."));
+}
