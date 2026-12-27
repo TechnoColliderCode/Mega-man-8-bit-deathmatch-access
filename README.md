@@ -29,6 +29,20 @@ Sound cues (work without speech):
 | respawn | rising three-note arpeggio |
 | weapon switch | short click pair |
 
+## Menu reading
+
+The mod cannot read the game menus itself, so the bridge reads them from the
+screen. It takes a picture of the game window, reads the text with the OCR
+that is built into Windows, and speaks it with NVDA.
+
+- List menus (title menu, single player, multiplayer, player setup, pause
+  menu, ...): the selected item and its position, for example
+  "MULTIPLAYER. 2 of 5." The bridge only looks at the title screen and after
+  Escape is pressed in a game. It does not look during play.
+- Option menus (settings, controller settings, ...): the selected option,
+  for example "Enable XInput controllers: Yes" or "Z Axis: Turning".
+- The bridge needs Pillow and numpy: `pip install pillow numpy`.
+
 ## Install
 
 Run from a checkout of this repository:
@@ -60,9 +74,10 @@ adds a date/time suffix to the name and starts a new file on each run.
 Reader options:
 
 ```
-python mm8bdm_reader.py [--dir GAME_FOLDER] [--file LOGFILE] [--print] [--no-speak]
+python mm8bdm_reader.py [--dir GAME_FOLDER] [--file LOGFILE] [--print] [--no-speak] [--no-menu]
 --print     also print spoken lines in the console window
 --no-speak  do not talk (for testing)
+--no-menu   do not read menus
 ```
 
 ## Build from source
@@ -83,12 +98,13 @@ python build.py
 Files:
 
 - `accessibility/mm8bdm_access.acs` - ACS source (monitor + F1 report)
-- `accessibility/KEYCONF.txt` - F1 binding
+- `accessibility/KEYCONF.txt` - F1 alias (the bind is in `autoexec.cfg`)
 - `accessibility/SNDINFO.txt`, `accessibility/sounds/` - sound cues
 - `accessibility/LOADACS` - library list
 - `accessibility/autoexec.cfg` - log file setting
 - `dist/mm8bdm_access.pk3` - built mod
-- `reader/` - NVDA bridge (Python + NVDA client DLL)
+- `reader/` - NVDA bridge (Python + NVDA client DLL) and menu reader
+  (`menu_reader.py`, `menu_ocr.ps1`)
 - `play_with_nvda.bat` - starts the bridge and the MM8BDM launcher
 - `install.bat` - copies everything into the game folder
 
@@ -100,13 +116,20 @@ the PK3 loads from `postload`, the monitor runs, the log line
 it and passes it to NVDA. The NVDA calls returned success with NVDA 2026.1.1
 running.
 
-Not checked in a live game yet:
+Checked in a live game (single player, training map, windowed):
 - health change, low health, death, respawn and weapon switch announcements
+- the F1 key (health and weapon report)
+- menu reading on the title menu (arrows, Enter, sub menus) and on option
+  menus after Escape
+
+Not checked in a live game yet:
 - the sound cues
-- the F1 key
 
 Not covered yet:
-- Menus and map select are engine menus and are not announced.
+- The OCR sometimes misreads the pixel font (for example "XInput" becomes
+  "*Input"). Fixes for the most common words are in `menu_reader.py`.
+- Some option menus only speak the selected option, not its position in the
+  list.
 - Online games: the log is local, so client lines may not reach it on a
   remote server. This needs testing on a server.
 - Enemy direction, ammo counts, pickups, chat and scoreboard are not covered.

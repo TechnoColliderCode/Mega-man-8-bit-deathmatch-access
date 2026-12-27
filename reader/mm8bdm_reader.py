@@ -56,7 +56,7 @@ class Speech:
             return False
 
     def say(self, text):
-        if not text:
+        if not text or not self.enabled:
             return
         if not self.running():
             if not self.warned:
@@ -101,12 +101,25 @@ def main():
     ap.add_argument('--file', default=None, help='read this log file instead of searching')
     ap.add_argument('--print', action='store_true', help='print spoken lines')
     ap.add_argument('--no-speak', action='store_true', help='do not use NVDA')
+    ap.add_argument('--no-menu', action='store_true', help='do not read menus')
     args = ap.parse_args()
 
     game_dir = args.dir or default_game_dir()
     speech = Speech(enabled=not args.no_speak)
     if not args.no_speak and not speech.running():
         sys.stderr.write('NVDA is not running yet. Start NVDA. The reader keeps trying.\n')
+
+    menu = None
+    if not args.no_menu:
+        try:
+            import menu_reader
+        except Exception as e:
+            sys.stderr.write('Menu reader not available: %r\n' % (e,))
+        else:
+            menu = menu_reader.MenuWatcher(
+                speech.say,
+                printer=(lambda m: print(m, flush=True)) if args.print else None)
+            menu.start()
 
     path = args.file
     if path and not os.path.isfile(path):
@@ -136,6 +149,19 @@ def main():
                     pos = os.path.getsize(cur) if first else 0
                 except OSError:
                     pos = 0
+                if menu is not None:
+                    # tell the menu reader which screen the game is on now
+                    try:
+                        with open(attached, 'rb') as f:
+                            old = f.read(pos).decode('cp1252', errors='replace')
+                        last = None
+                        for ln in old.splitlines():
+                            if re.search(r'\]\s+[A-Za-z0-9_]+\s+-\s+', ln):
+                                last = ln
+                        if last:
+                            menu.log_line(last)
+                    except OSError:
+                        pass
                 sys.stdout.write('Reading %s\n' % attached)
                 sys.stdout.flush()
         if attached:
@@ -159,6 +185,8 @@ def main():
                 partial += data.decode('cp1252', errors='replace')
                 while '\n' in partial:
                     line, partial = partial.split('\n', 1)
+                    if menu is not None and ' - ' in line and ']' in line:
+                        menu.log_line(line)
                     text = spoken_text(line)
                     if text:
                         if args.print:

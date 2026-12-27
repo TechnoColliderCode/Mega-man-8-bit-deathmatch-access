@@ -1,5 +1,4 @@
 // MM8BDM Access key bindings
+// F1 is bound in autoexec.cfg (KEYCONF does not allow the bind command).
 addkeysection "MM8BDM Access" mmacc_keys
 alias mmacc_status "pukename mmacc_report"
-defaultbind F1 "mmacc_status"
-bind F1 "mmacc_status"
