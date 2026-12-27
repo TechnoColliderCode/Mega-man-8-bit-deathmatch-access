@@ -95,8 +95,10 @@ Verified in single player on Zandronum 3.3-alpha r260925 with MM8BDM v6c:
 - the PK3 loads from `postload`, the ACS monitor runs and logs the startup line
 - health/death/respawn/weapon monitoring, sound cues and F1 were not observed
   in a live test with a real death or damage yet
-- NVDA speech itself was not heard during testing (NVDA was not running);
-  the reader was checked with `--print --no-speak` and parsed the live log
+- The NVDA speech call was tested directly (nvdaController_testIfRunning,
+  cancelSpeech and speakText all returned 0 with NVDA 2026.1.1 running), and
+  the reader parsed the live log with `--print --no-speak`. The full reader
+  process speaking out loud during play was not listened to yet.
 
 Not covered yet:
 
