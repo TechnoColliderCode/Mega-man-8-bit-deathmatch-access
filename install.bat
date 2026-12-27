@@ -18,7 +18,9 @@ if not exist "%GAME%\access_reader" mkdir "%GAME%\access_reader"
 copy /Y "%HERE%reader\mm8bdm_reader.py" "%GAME%\access_reader\"
 copy /Y "%HERE%reader\start_reader.bat" "%GAME%\access_reader\"
 copy /Y "%HERE%reader\nvdaControllerClient64.dll" "%GAME%\access_reader\"
+copy /Y "%HERE%play_with_nvda.bat" "%GAME%\Play MM8BDM with NVDA.bat"
 echo.
 echo Installed MM8BDM Access into "%GAME%".
-echo Start NVDA, start the game, then run "%GAME%\access_reader\start_reader.bat".
+echo To play: start NVDA, then run "Play MM8BDM with NVDA.bat" in the game folder.
+echo Already have the game open? Run "access_reader\start_reader.bat" instead.
 endlocal

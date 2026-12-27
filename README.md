@@ -89,6 +89,7 @@ Files:
 - `accessibility/autoexec.cfg` - log file setting
 - `dist/mm8bdm_access.pk3` - built mod
 - `reader/` - NVDA bridge (Python + NVDA client DLL)
+- `play_with_nvda.bat` - starts the bridge and the MM8BDM launcher
 - `install.bat` - copies everything into the game folder
 
 ## Status and limits

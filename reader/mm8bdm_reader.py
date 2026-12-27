@@ -1,14 +1,17 @@
 """NVDA reader for the MM8BDM Access mod.
 
-Tails the Zandronum log file that the mod writes to, takes the lines that
-start with "MMACC " and speaks the rest through NVDA.
+Watches the Zandronum log file that the mod writes to, takes the lines that
+contain "MMACC " and speaks the rest through NVDA.
 
-Run:   python mm8bdm_reader.py
-       python mm8bdm_reader.py --dir "C:\\path\\to\\Mega Man 8-Bit Deathmatch"
-       python mm8bdm_reader.py --file "C:\\path\\to\\access_log__....log"
+Run:   pythonw mm8bdm_reader.py
+       python  mm8bdm_reader.py --dir "C:\\path\\to\\Mega Man 8-Bit Deathmatch"
+       python  mm8bdm_reader.py --file "C:\\path\\to\\access_log__....log"
 Options:
        --print      also print the spoken lines in this window
        --no-speak   do not talk (use with --print to test)
+
+It can be started before or after the game. Lines already in the log when the
+reader starts are skipped; new lines are spoken as they appear.
 """
 import argparse
 import ctypes
@@ -27,6 +30,7 @@ class Speech:
     def __init__(self, enabled=True):
         self.dll = None
         self.enabled = enabled
+        self.warned = False
         if not enabled:
             return
         for name in ('nvdaControllerClient64.dll', 'nvdaControllerClient.dll'):
@@ -52,8 +56,14 @@ class Speech:
             return False
 
     def say(self, text):
-        if not text or not self.dll or not self.running():
+        if not text:
             return
+        if not self.running():
+            if not self.warned:
+                self.warned = True
+                sys.stderr.write('NVDA is not running. Start NVDA. The reader keeps trying.\n')
+            return
+        self.warned = False
         try:
             self.dll.nvdaController_cancelSpeech()
             self.dll.nvdaController_speakText(text)
@@ -95,57 +105,60 @@ def main():
 
     game_dir = args.dir or default_game_dir()
     speech = Speech(enabled=not args.no_speak)
+    if not args.no_speak and not speech.running():
+        sys.stderr.write('NVDA is not running yet. Start NVDA. The reader keeps trying.\n')
 
-    if not speech.running() and not args.no_speak:
-        sys.stderr.write('NVDA was not found. Start NVDA, or use --no-speak --print.\n')
-
-    if args.file:
-        path = args.file
-        if not os.path.isfile(path):
-            sys.exit('log file not found: ' + path)
-    else:
-        path = newest_log(game_dir)
-        if not path:
-            sys.exit('No access_log*.log in "%s".\nStart the game once with the access mod installed '
-                     '(autoexec.cfg sets the log file), or pass --file.' % game_dir)
-
-    sys.stdout.write('Reading %s\n' % path)
-    sys.stdout.flush()
+    path = args.file
+    if path and not os.path.isfile(path):
+        sys.exit('log file not found: ' + path)
 
     pos = 0
     partial = ''
+    attached = None  # the log file we are following (None = waiting for one)
+    if path:
+        attached = path
+        sys.stdout.write('Reading %s\n' % path)
+        sys.stdout.flush()
+    else:
+        sys.stdout.write('Waiting for access_log*.log in %s\n' % game_dir)
+        sys.stdout.flush()
+
     while True:
         if not args.file:
             cur = newest_log(game_dir)
-            if cur and cur != path and os.path.getmtime(cur) >= os.path.getmtime(path):
-                path = cur
+            if cur and cur != attached:
+                # New game run: start a brand new log from its beginning.
+                attached = cur
                 pos = 0
                 partial = ''
-        try:
-            size = os.path.getsize(path)
-        except OSError:
-            time.sleep(0.2)
-            continue
-        if size < pos:  # file was replaced
-            pos = 0
-            partial = ''
-        if size > pos:
+                sys.stdout.write('Reading %s\n' % attached)
+                sys.stdout.flush()
+        if attached:
             try:
-                with open(path, 'rb') as f:
-                    f.seek(pos)
-                    data = f.read(size - pos)
-                pos = size
+                size = os.path.getsize(attached)
             except OSError:
                 time.sleep(0.2)
                 continue
-            partial += data.decode('cp1252', errors='replace')
-            while '\n' in partial:
-                line, partial = partial.split('\n', 1)
-                text = spoken_text(line)
-                if text:
-                    if args.print:
-                        print(text, flush=True)
-                    speech.say(text)
+            if size < pos:  # file was replaced or cut
+                pos = 0
+                partial = ''
+            if size > pos:
+                try:
+                    with open(attached, 'rb') as f:
+                        f.seek(pos)
+                        data = f.read(size - pos)
+                    pos = size
+                except OSError:
+                    time.sleep(0.2)
+                    continue
+                partial += data.decode('cp1252', errors='replace')
+                while '\n' in partial:
+                    line, partial = partial.split('\n', 1)
+                    text = spoken_text(line)
+                    if text:
+                        if args.print:
+                            print(text, flush=True)
+                        speech.say(text)
         time.sleep(0.08)
 
 

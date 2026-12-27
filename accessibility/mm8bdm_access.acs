@@ -92,11 +92,15 @@ script "mmacc_monitor" OPEN CLIENTSIDE
                 if (!dead)
                 {
                     dead = 1;
-                    ready = 1;
                     lowWarned = 0;
                     lastHealth = 0;
-                    acc_say("You died.");
-                    PlaySound(0, "mmacc/death", 1.0);
+                    // Only announce a death after the player was seen alive on
+                    // this map (the title map and the intro have no live player).
+                    if (ready)
+                    {
+                        acc_say("You died.");
+                        PlaySound(0, "mmacc/death", 1.0);
+                    }
                 }
             }
         }
