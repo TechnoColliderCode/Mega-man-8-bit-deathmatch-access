@@ -1,17 +1,16 @@
 # MM8BDM Access
 
-An accessibility mod for **Mega Man 8-Bit Deathmatch** (Zandronum).
-It is a single PK3 file: `dist/mm8bdm_access.pk3`.
+An accessibility mod for **Mega Man 8-Bit Deathmatch** (Zandronum) for NVDA users.
 
-## What the mod does
+- The mod is one PK3: `dist/mm8bdm_access.pk3`. It watches the local player,
+  plays sound cues, and writes text lines (tag `MMACC`) into the Zandronum log.
+- `reader/mm8bdm_reader.py` is the small NVDA bridge. It reads those lines
+  from the log and speaks them with NVDA. Zandronum cannot talk to NVDA
+  directly, so the bridge is needed for speech.
 
-The mod runs a client-side ACS script. It watches only the local player and
-never changes gameplay.
+## What it says (v0.1)
 
-Spoken lines (shown on screen for 3 seconds, and written to the console log
-with the tag `MMACC`):
-
-- On map start: "MM8BDM Access ready. Press F1 for status."
+- Map start: "MM8BDM Access ready. Press F1 for status."
 - Health changes (by 5 or more, or when health is low): "Health 75."
 - Low health, once per drop below 25: "Health low. 20 left."
 - Death: "You died."
@@ -19,7 +18,7 @@ with the tag `MMACC`):
 - Weapon switch: "Weapon <class name>." (the game's internal name, e.g. `MegaBuster`)
 - **F1**: "Health 100. Weapon MegaBuster."
 
-Sound cues (work without reading anything):
+Sound cues (work without speech):
 
 | Cue | Sound |
 | --- | --- |
@@ -32,16 +31,39 @@ Sound cues (work without reading anything):
 
 ## Install
 
-Copy `dist/mm8bdm_access.pk3` into the `postload` folder of the game
-(after the 2026-12 install; Zandronum 3.2+ loads that folder by itself).
-Or run:
+Run from a checkout of this repository:
 
 ```
 install.bat "C:\path\to\Mega Man 8-Bit Deathmatch"
 ```
 
 With no argument it uses `%USERPROFILE%\OneDrive\Desktop\Mega Man 8-Bit Deathmatch`.
-The launcher and multiplayer stay the same. Remove the PK3 to uninstall.
+It copies:
+
+- `dist/mm8bdm_access.pk3` to `<game>\postload\` (Zandronum 3.2+ loads it by itself)
+- `accessibility/autoexec.cfg` to `<game>\autoexec.cfg` (sets `logfile "access_log.log"`)
+- `reader\*` to `<game>\access_reader\`
+
+If you already have an `autoexec.cfg` in the game folder, keep your own lines
+and add `logfile "access_log.log"` to it.
+
+## Use
+
+1. Start NVDA.
+2. Start the game (the normal MM8BDM launcher is fine).
+3. Run `<game>\access_reader\start_reader.bat`.
+4. Play. Press F1 to hear health and weapon.
+
+The reader follows the newest `access_log*.log` in the game folder. Zandronum
+adds a date/time suffix to the name and starts a new file on each run.
+
+Reader options:
+
+```
+python mm8bdm_reader.py [--dir GAME_FOLDER] [--file LOGFILE] [--print] [--no-speak]
+--print     also print spoken lines in the console window
+--no-speak  do not talk (for testing)
+```
 
 ## Build from source
 
@@ -60,17 +82,22 @@ python build.py
 
 Files:
 
-- `accessibility/mm8bdm_access.acs` - the ACS source (monitor + F1 report)
-- `accessibility/KEYCONF.txt` - F1 binding to the report script
+- `accessibility/mm8bdm_access.acs` - ACS source (monitor + F1 report)
+- `accessibility/KEYCONF.txt` - F1 binding
 - `accessibility/SNDINFO.txt`, `accessibility/sounds/` - sound cues
 - `accessibility/LOADACS` - library list
+- `accessibility/autoexec.cfg` - log file setting
 - `dist/mm8bdm_access.pk3` - built mod
+- `reader/` - NVDA bridge (Python + NVDA client DLL)
+- `install.bat` - copies everything into the game folder
 
 ## Status and limits
 
 Verified in single player on Zandronum 3.3-alpha r260925 with MM8BDM v6c:
-the PK3 loads from `postload`, the monitor runs, and it logs
-"MM8BDM Access ready. Press F1 for status."
+the PK3 loads from `postload`, the monitor runs, the log line
+"MM8BDM Access ready. Press F1 for status." is written, and the bridge reads
+it and passes it to NVDA. The NVDA calls returned success with NVDA 2026.1.1
+running.
 
 Not checked in a live game yet:
 - health change, low health, death, respawn and weapon switch announcements
@@ -78,7 +105,7 @@ Not checked in a live game yet:
 - the F1 key
 
 Not covered yet:
-- Zandronum has no built-in text-to-speech, so the mod uses sound cues and
-  on-screen text only.
 - Menus and map select are engine menus and are not announced.
+- Online games: the log is local, so client lines may not reach it on a
+  remote server. This needs testing on a server.
 - Enemy direction, ammo counts, pickups, chat and scoreboard are not covered.
