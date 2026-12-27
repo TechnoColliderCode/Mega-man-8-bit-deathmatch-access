@@ -127,10 +127,15 @@ def main():
         if not args.file:
             cur = newest_log(game_dir)
             if cur and cur != attached:
-                # New game run: start a brand new log from its beginning.
+                # First attach: skip what is already in the log.
+                # A later switch to a new log (new game run) reads it from the start.
+                first = attached is None
                 attached = cur
-                pos = 0
                 partial = ''
+                try:
+                    pos = os.path.getsize(cur) if first else 0
+                except OSError:
+                    pos = 0
                 sys.stdout.write('Reading %s\n' % attached)
                 sys.stdout.flush()
         if attached:
